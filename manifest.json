@@ -1,0 +1,9 @@
+{
+  "name": "Darts Score",
+  "short_name": "Darts Score",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#10141b",
+  "theme_color": "#10141b",
+  "lang": "cs"
+}

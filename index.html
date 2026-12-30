@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10141b">
+  <title>Darts Score</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root{color-scheme:dark;--bg:#10141b;--panel:#1a222d;--panel2:#222d3a;--text:#f4f6f8;--muted:#9eabb9;--green:#42d392;--red:#ff6677;--line:#344252}
+    *{box-sizing:border-box} body{margin:0;background:linear-gradient(160deg,#17212b,#0d1117 65%);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+    button,input,select{font:inherit} button{cursor:pointer;border:0;border-radius:13px;padding:13px 16px;font-weight:700;color:#10141b;background:var(--green)}
+    button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)} button.danger{background:#572630;color:#fff}
+    .wrap{width:min(720px,100%);margin:auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+    .brand{font-weight:900;letter-spacing:.08em;font-size:19px}.brand span{color:var(--green)}
+    .tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:30px;padding:6px 10px}
+    .panel{background:rgba(26,34,45,.96);border:1px solid var(--line);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 12px 35px #0003}
+    h1{font-size:27px;margin:4px 0 8px} h2{font-size:18px;margin:0 0 14px} p{color:var(--muted);line-height:1.45;margin:5px 0 15px}
+    label{display:block;color:var(--muted);font-size:13px;margin:12px 0 7px}
+    select,input{width:100%;padding:13px;background:#111821;border:1px solid var(--line);border-radius:12px;color:var(--text)}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.grid.two{grid-template-columns:repeat(2,1fr)}
+    .mode{padding:16px 8px;background:var(--panel2);border:1px solid var(--line);color:var(--text);font-size:20px}.mode.active{border:2px solid var(--green);background:#19352e}
+    .players{display:grid;gap:9px}.player-input{display:flex;gap:8px;align-items:center}.player-input input{flex:1}
+    .primary{width:100%;margin-top:16px;padding:16px;font-size:16px}
+    .score-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.score-big{font-size:clamp(54px,15vw,82px);font-weight:900;line-height:1;letter-spacing:-.05em;margin:12px 0}
+    .turn{color:var(--green);font-weight:800;text-transform:uppercase;font-size:12px;letter-spacing:.1em}
+    .throws{display:flex;gap:8px;margin:12px 0}.throw{flex:1;text-align:center;padding:11px 5px;background:#111821;border:1px solid var(--line);border-radius:12px;color:var(--muted)}.throw strong{display:block;color:var(--text);font-size:20px}
+    .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.keypad button{background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:16px 6px;font-size:18px}.keypad button:active{transform:scale(.98)}
+    .keypad .wide{grid-column:span 2}.keypad .submit{background:var(--green);color:#10141b}
+    .row{display:flex;gap:8px}.row>*{flex:1}
+    .player-list{display:grid;gap:8px}.player-card{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:13px;background:#111821;border:1px solid var(--line)}.player-card.current{border-color:var(--green)}
+    .small{font-size:12px;color:var(--muted)} .hidden{display:none!important}.notice{padding:12px;border-radius:12px;background:#19352e;color:#b9f4d8;margin:10px 0}.error{background:#48232b;color:#ffd2d7}
+    footer{text-align:center;color:#718091;font-size:11px;margin-top:22px}
+    @media(min-width:560px){.game-layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}.game-layout .panel{margin:0 0 12px}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="brand">DARTS <span>SCORE</span></div><div class="tag">STAGE 1 · BETA</div></header>
+
+  <section id="setup">
+    <div class="panel">
+      <div class="small">NOVÝ ZÁPAS</div><h1>Začínáme hrát.</h1>
+      <p>Vyberte režim, hráče a spusťte zápas. Body zatím zadáváte ručně; automatické rozpoznávání kamerou bude následovat.</p>
+      <label>Herní režim</label>
+      <div class="grid">
+        <button class="mode" data-mode="301">301</button>
+        <button class="mode active" data-mode="501">501</button>
+        <button class="mode" data-mode="701">701</button>
+      </div>
+      <label for="count">Počet hráčů</label>
+      <select id="count"><option value="1">1 hráč</option><option value="2" selected>2 hráči</option><option value="3">3 hráči</option><option value="4">4 hráči</option></select>
+      <div id="names" class="players"></div>
+      <button id="start" class="primary">SPUSTIT ZÁPAS</button>
+    </div>
+    <div class="panel">
+      <h2>Co bude následovat</h2>
+      <p>V další etapě přidáme živý obraz ze zadní kamery telefonu, kalibraci elektronického terče a detekci nových zásahů.</p>
+      <div class="small">Tip: pro přístup ke kameře bude aplikace po nasazení potřebovat zabezpečené HTTPS připojení.</div>
+    </div>
+  </section>
+
+  <section id="game" class="hidden">
+    <div class="score-head"><div><div class="small">REŽIM <strong id="modeLabel">501</strong></div><div class="turn" id="turnLabel">NA ŘADĚ</div></div><button class="secondary" id="newGame">Nový zápas</button></div>
+    <div class="game-layout">
+      <div>
+        <div class="panel">
+          <div class="small" id="activeName">Hráč 1</div>
+          <div class="score-big" id="score">501</div>
+          <div class="small">ZBÝVAJÍCÍ BODY</div>
+          <div class="throws" id="throws">
+            <div class="throw">ŠIPKA 1<strong>–</strong></div><div class="throw">ŠIPKA 2<strong>–</strong></div><div class="throw">ŠIPKA 3<strong>–</strong></div>
+          </div>
+          <div class="small" id="turnTotal">Nához: 0 bodů</div>
+          <div id="message" class="notice hidden"></div>
+        </div>
+        <div class="panel">
+          <h2>Zadat body</h2>
+          <label for="points">Body za právě hozenou šipku (0–60)</label>
+          <input id="points" type="number" min="0" max="60" inputmode="numeric" placeholder="Např. 60">
+          <div class="keypad" id="keypad">
+            <button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button>
+            <button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button>
+            <button data-n="7">7</button><button data-n="8">8</button><button data-n="9">9</button>
+            <button data-n="0">0</button><button id="clear" class="secondary">Smazat</button><button id="add" class="submit">Přidat</button>
+          </div>
+          <div class="row" style="margin-top:9px"><button class="secondary" id="undo">Vrátit šipku</button><button class="secondary" id="finishTurn">Ukončit nához</button></div>
+        </div>
+      </div>
+      <div>
+        <div class="panel"><h2>Hráči</h2><div class="player-list" id="playerList"></div></div>
+        <div class="panel">
+          <h2>Průběh zápasu</h2><div id="history" class="small">Zatím bez záznamů.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <footer>DARTS SCORE · Lokální prototyp · Výsledky se ukládají v tomto zařízení</footer>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let mode = 501, players = [], current = 0, darts = [], history = [], startScore = 501, finished = false;
+  const names = $('names');
+  function renderNameInputs(){
+    const n = Number($('count').value); names.innerHTML='';
+    for(let i=0;i<n;i++){const wrap=document.createElement('div');wrap.innerHTML=`<label>Jméno hráče ${i+1}</label><input maxlength="18" value="${i===0?'Hráč 1':`Hráč ${i+1}`}" aria-label="Jméno hráče ${i+1}">`;names.appendChild(wrap)}
+  }
+  $('count').addEventListener('change',renderNameInputs); renderNameInputs();
+  document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{mode=Number(b.dataset.mode);document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===b))}));
+  $('start').onclick=()=>{
+    players=[...names.querySelectorAll('input')].map((x,i)=>({name:x.value.trim()||`Hráč ${i+1}`,score:mode,legs:0}));
+    current=0;darts=[];history=[];finished=false;startScore=mode;
+    $('setup').classList.add('hidden');$('game').classList.remove('hidden');$('modeLabel').textContent=mode;save();render();
+  };
+  function render(){
+    const p=players[current];$('activeName').textContent=p.name;$('score').textContent=p.score;$('turnLabel').textContent=finished?'ZÁPAS UKONČEN':'NA ŘADĚ · '+p.name;
+    $('turnTotal').textContent='Nához: '+darts.reduce((a,b)=>a+b,0)+' bodů';
+    $('throws').innerHTML=[0,1,2].map(i=>`<div class="throw">ŠIPKA ${i+1}<strong>${darts[i]===undefined?'–':darts[i]}</strong></div>`).join('');
+    $('playerList').innerHTML=players.map((x,i)=>`<div class="player-card ${i===current&&!finished?'current':''}"><span>${escapeHtml(x.name)} ${i===current&&!finished?'·':''}</span><strong>${x.score}</strong></div>`).join('');
+    $('history').innerHTML=history.length?history.slice(-8).reverse().map(escapeHtml).join('<br>'):'Zatím bez záznamů.';
+    $('add').disabled=finished||darts.length>=3;$('finishTurn').disabled=finished||darts.length===0;
+  }
+  function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+  function message(t,error=false){$('message').textContent=t;$('message').classList.remove('hidden','error');if(error)$('message').classList.add('error')}
+  function clearMessage(){$('message').classList.add('hidden')}
+  function addDart(){
+    if(finished||darts.length>=3)return;
+    const raw=$('points').value;if(raw==='')return message('Zadejte počet bodů.',true);
+    const value=Number(raw);if(!Number.isInteger(value)||value<0||value>60)return message('Zadejte celé číslo od 0 do 60.',true);
+    const p=players[current],remaining=p.score-value;
+    if(remaining<0||remaining===1){darts.push(value);p.score=turnStartScore;message('BUST – skóre se vrací na začátek náhozu.',true);darts=[];advanceTurn(true);$('points').value='';return}
+    darts.push(value);p.score=remaining;$('points').value='';clearMessage();
+    if(remaining===0){finished=true;message(p.name+' vyhrává!');history.push(p.name+' dokončil zápas.');save();render();return}
+    if(darts.length===3)endTurn();else{save();render()}
+  }
+  let turnStartScore=mode;
+  function endTurn(){history.push(players[current].name+': '+darts.join(' + ')+' = '+darts.reduce((a,b)=>a+b,0));darts=[];advanceTurn(false)}
+  function advanceTurn(bust){current=(current+1)%players.length;turnStartScore=players[current].score;clearMessage();if(bust)message('Nához byl zrušen. Pokračuje další hráč.',true);save();render()}
+  $('add').onclick=addDart;
+  $('points').addEventListener('keydown',e=>{if(e.key==='Enter')addDart()});
+  $('keypad').addEventListener('click',e=>{const n=e.target.dataset.n;if(n!==undefined)$('points').value=($('points').value+n).slice(0,2)});
+  $('clear').onclick=()=>$('points').value='';
+  $('finishTurn').onclick=()=>{if(darts.length)endTurn()};
+  $('undo').onclick=()=>{
+    if(!darts.length)return;
+    const value=darts.pop();players[current].score+=value;clearMessage();save();render();
+  };
+  $('newGame').onclick=()=>{if(confirm('Opravdu ukončit tento zápas a vrátit se na začátek?')){$('game').classList.add('hidden');$('setup').classList.remove('hidden');}};
+  function save(){try{localStorage.setItem('darts-score-stage1',JSON.stringify({mode,players,current,darts,history,finished,turnStartScore}))}catch(e){}}
+  if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
